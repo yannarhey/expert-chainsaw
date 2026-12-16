@@ -211,6 +211,7 @@ export default function RequestForm({
 
   if (!modalOpen) return null;
 
+  // Render the form popup
   return (
     <FormPopup isOpen={modalOpen} maxWidth="max-w-lg">
       <form

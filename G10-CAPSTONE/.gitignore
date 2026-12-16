@@ -17,7 +17,7 @@ public/build/
 public/hot
 
 # Generated offline map data
-data/
+/data/
 
 # Laravel runtime files
 backend-laravel/storage/*.key

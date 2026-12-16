@@ -5,6 +5,7 @@ namespace App\Domains\ResourceRequests\Repositories;
 use App\Domains\ResourceRequests\Models\ResourceRequest;
 use App\Domains\ResourceRequests\Models\ResourceRequestStatus;
 use App\Domains\ResourceRequests\DTOs\ResourceRequestFilterDTO;
+use App\Domains\ResourceRequests\Models\ResourceRequestType;
 use Exception;
 
 class EloquentResourceRequestRepository implements ResourceRequestRepositoryInterface
@@ -149,6 +150,51 @@ class EloquentResourceRequestRepository implements ResourceRequestRepositoryInte
 
         return $requestRecord->fresh($this->requestRelations());
     }
+    
+    public function hasOpenRequest(int|string $centerId,?int $resourceTypeId,?string $itemName = null): bool 
+    {
+    $query = ResourceRequest::query()
+        ->where('evacuation_center_id', $centerId);
+
+    if ($resourceTypeId !== null) {
+        $query->where('resource_type_id', $resourceTypeId);
+    } else {
+        $query->whereNull('resource_type_id');
+    }
+
+    $otherTypeId = ResourceRequestType::query()
+        ->where('type_key', ResourceRequestType::OTHER_KEY)
+        ->value('type_id');
+
+    $isCustomType = $resourceTypeId === null
+        || ($otherTypeId !== null && (int) $resourceTypeId === (int) $otherTypeId);
+
+    if ($isCustomType) {
+        $normalizedItemName = strtolower(trim((string) $itemName));
+
+        if ($normalizedItemName === '') {
+            return false;
+        }
+
+        $query->whereRaw(
+            "LOWER(TRIM(COALESCE(item_name, ''))) = ?",
+            [$normalizedItemName]
+        );
+    }
+
+    $closedStatuses = ['rejected', 'delivered', 'fulfilled', 'cancelled'];
+
+    return $query
+        ->where(function ($statusQuery) use ($closedStatuses) {
+            $statusQuery
+                ->whereNull('validation_status')
+                ->orWhereNotIn('validation_status', $closedStatuses);
+        })
+        ->whereDoesntHave('status', function ($statusQuery) use ($closedStatuses) {
+            $statusQuery->whereIn('status_key', $closedStatuses);
+        })
+        ->exists();
+}
 
     public function deleteRequest(ResourceRequest $request): void
     {

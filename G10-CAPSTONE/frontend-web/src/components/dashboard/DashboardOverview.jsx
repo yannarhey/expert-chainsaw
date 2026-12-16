@@ -21,10 +21,11 @@ import { faArrowRight } from '@fortawesome/free-solid-svg-icons'
 import { getMappingOverview } from '../../api/mappingApi'
 import { getWeatherWorkspace } from '../../api/weatherApi'
 import {
-  defaultWorkspace,
   markerGroups,
+  normalizeWorkspaceData,
   percent as mapPercent,
 } from '../../utils/mappingHelpers'
+import { pointReady } from '../../utils/mappingDisplay'
 import { outsideBoundaryMask } from '../../utils/boundaryMask'
 import { statusTone } from '../../utils/dashboardHelpers'
 import Badge from '../ui/Badge'
@@ -95,14 +96,16 @@ function WeatherCard({ weather, hasActiveEvent, onOpenWeather }) {
 
 function DashboardMapCard({ hasActiveEvent, reportedHouseholds, onOpenMap }) {
   const { data, loading: isLoading } = useModuleData(getMappingOverview, ['mapping', 'households', 'dispatch', 'disasters'])
-  const workspace = useMemo(() => data ? { ...defaultWorkspace, ...data } : defaultWorkspace, [data])
+  const workspace = useMemo(() => normalizeWorkspaceData(data), [data])
+  const center = workspace.barangay.center
+  const hasMapCenter = pointReady(center)
   const mapCenter = useMemo(() => [
-    workspace.barangay.center.latitude,
-    workspace.barangay.center.longitude,
-  ], [workspace.barangay.center.latitude, workspace.barangay.center.longitude])
+    Number(center.latitude),
+    Number(center.longitude),
+  ], [center.latitude, center.longitude])
   const mapBounds = useMemo(() => workspace.barangay.bounds, [workspace.barangay.bounds])
   const boundaryMask = useMemo(() => outsideBoundaryMask(workspace.barangay.boundary), [workspace.barangay.boundary])
-  const households = hasActiveEvent ? workspace.households : []
+  const households = hasActiveEvent ? workspace.households.filter(pointReady) : []
 
   return (
     <section className="overview-card">
@@ -116,6 +119,8 @@ function DashboardMapCard({ hasActiveEvent, reportedHouseholds, onOpenMap }) {
       <div className="dashboard-map-preview">
         {isLoading ? (
           <LoadingState inline />
+        ) : !hasMapCenter ? (
+          <EmptyState title="Map coordinates unavailable" message="Configure valid barangay coordinates to display the map preview." />
         ) : (
           <MapContainer
             center={mapCenter}

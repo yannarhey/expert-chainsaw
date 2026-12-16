@@ -8,6 +8,7 @@ use App\Domains\Notifications\Models\UserNotification;
 use App\Domains\ResourceRequests\DTOs\ResourceRequestDTO;
 use App\Domains\ResourceRequests\Models\ResourceRequest;
 use App\Domains\ResourceRequests\Repositories\ResourceRequestRepositoryInterface;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Log;
 
 class CreateResourceRequestAction
@@ -24,6 +25,21 @@ class CreateResourceRequestAction
         if ($enforcedCenterId !== null) {
             $data['evacuation_center_id'] = $enforcedCenterId;
         }
+        
+        $centerId = $data['evacuation_center_id'] ?? null;$resourceTypeId = isset($data['resource_type_id'])? (int) $data['resource_type_id']: null;
+
+if (
+    $centerId !== null
+    && $this->repository->hasOpenRequest(
+        (string) $centerId,
+        $resourceTypeId,
+        $data['item_name'] ?? null
+    )
+) {
+    throw ValidationException::withMessages([
+        'resource_type' => 'This center already has an open request for this type.',
+    ]);
+}
 
         $requestRecord = $this->repository->createRequest($data);
 

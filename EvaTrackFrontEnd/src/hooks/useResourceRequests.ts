@@ -251,6 +251,7 @@ export const useResourceRequests = () => {
     setModalOpen(true);
   };
 
+  //handleSubmit function to create a new resource request
   const handleSubmit = async () => {
     if (!form.resource_type || !form.quantity) {
       showMessage('Please complete all required fields.', 'error');

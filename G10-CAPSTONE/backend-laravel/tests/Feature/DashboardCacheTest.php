@@ -34,7 +34,14 @@ class DashboardCacheTest extends TestCase
             'cache.stores.dashboard-test' => ['driver' => 'array', 'serialize' => true],
         ]);
 
-        $event = (object) ['event_id' => 'EVT-1', 'name' => 'Flood', 'started_at' => '2026-10-09 12:00:00'];
+        $event = (object) [
+            'event_id' => 'EVT-1',
+            'name' => 'Flood',
+            'type_name' => 'Flood',
+            'severity_key' => 'high',
+            'severity_label' => 'High',
+            'started_at' => '2026-10-09 12:00:00',
+        ];
         $broadcast = (object) ['broadcast_title' => 'Alert', 'scope_type' => 'barangay', 'sent_at' => '2026-10-09 12:00:00'];
         $query = Mockery::mock(DashboardQuery::class);
         $query->shouldReceive('getActiveEvent')->once()->andReturn($event);

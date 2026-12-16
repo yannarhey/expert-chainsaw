@@ -11,6 +11,7 @@ class ResourceRequestStatus extends Model
     | Status Key Constants
     |--------------------------------------------------------------------------
     | Use these with where('status_key', ...) lookups.
+
     */
     const PENDING      = 'pending';
     const ACKNOWLEDGED = 'acknowledged';

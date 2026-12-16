@@ -23,5 +23,7 @@ interface ResourceRequestRepositoryInterface
 
     public function updateStatus(string $id, string $statusKey, string $handlerUserId): ResourceRequest;
 
+    public function hasOpenRequest(int|string $centerId,?int $resourceTypeId,?string $itemName = null): bool;
+
     public function deleteRequest(ResourceRequest $request): void;
 }
